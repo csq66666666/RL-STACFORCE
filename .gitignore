@@ -1,0 +1,13 @@
+# Local virtual environments & build caches
+.venv/
+.venv_rl/
+local_firmware/.pio/
+__pycache__/
+*.pyc
+
+# Large / private / third-party local files (do not push to GitHub)
+backup_esp32s3_factory_4MB.bin
+不倒翁安装文档.pdf
+RL_SelfRisingRobot_StackForce/
+local_rl/models/*.zip
+local_rl/screenshot.png

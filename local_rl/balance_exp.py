@@ -30,11 +30,11 @@ from env import quat_to_roll_pitch
 BALANCE_REWARD = {
     "alive":       1.5,    # 每坚持站稳一拍就给分
     "upright":     2.0,    # 越接近垂直分越高
-    "tilt_cost":  -1.5,    # 歪斜惩罚
+    "tilt_cost":  -2.0,    # 歪斜惩罚
     "angvel_cost": -0.05,  # 机身剧烈晃动惩罚
-    "center_cost": -0.15,  # 鼓励没被推时尽量回到中位
+    "center_cost": -2.0,   # 重罚平时偷懒“扎马步”，逼着它平时站直、只在被推瞬间甩臂自救！
     "action_cost": -0.02,  # 平滑动作
-    "fall_penalty": -30.0, # 摔倒扣大分
+    "fall_penalty": -40.0, # 摔倒扣大分
 }
 
 
@@ -166,7 +166,16 @@ def cmd_train(steps: int, n_envs: int):
     model.save(str(save_path))
     vec_env.close()
 
-    # 评测连续扛 10 局随机推搡的平均坚持秒数
+    # 评测 1：无推力时是否笔直站立（验证没有偷懒扎马步）
+    env_idle = PushBalanceEnv(enable_random_push=False)
+    obs, _ = env_idle.reset(seed=0)
+    max_idle_deg = 0.0
+    for _ in range(150):
+        act, _ = model.predict(obs, deterministic=True)
+        obs, _, _, _, _ = env_idle.step(act)
+        max_idle_deg = max(max_idle_deg, float(np.rad2deg(np.max(np.abs(env_idle.target)))))
+
+    # 评测 2：连续扛 10 局随机推搡的平均坚持秒数
     env = PushBalanceEnv(enable_random_push=True)
     surv_s = []
     for ep in range(10):
@@ -178,6 +187,7 @@ def cmd_train(steps: int, n_envs: int):
                 surv_s.append((s + 1) * 0.02)
                 break
     print(f"\n[训练完成] 已保存到 {save_path}")
+    print(f">>> 无人推时最大舵机偏角: {max_idle_deg:.1f}° (越小说明站得越笔直)")
     print(f">>> 10 局随机推搡测试，平均扛住时长: {np.mean(surv_s):.2f}s / 8.00s")
 
 

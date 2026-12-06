@@ -97,9 +97,9 @@ class PushBalanceEnv(gym.Env):
         self.target = np.clip(self.target + action * self.target_delta,
                               -self.target_limit, self.target_limit)
 
-        # 随机周期性外力推搡（推在顶部 arm2 上，模拟手指戳它）
-        self.data.xfrc_applied[:] = 0.0
+        # 随机周期性外力推搡（仅在训练/自动测试时改写 xfrc_applied，play 模式下保留用户的鼠标推力！）
         if self.enable_random_push:
+            self.data.xfrc_applied[:] = 0.0
             if self.push_steps_left > 0:
                 self.data.xfrc_applied[self.arm2_id, 0:3] = self.push_force
                 self.push_steps_left -= 1
